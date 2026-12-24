@@ -91,6 +91,31 @@
         drop-shadow(0 18px 16px rgba(66, 57, 52, 0.28));
     }
 
+    /* Lift dragged cat slightly on touch screens so finger doesn't hide it */
+    @media (pointer: coarse) {
+      .placed-sticker.is-dragging .sticker-visual {
+        transform: scale(1.1) translateY(-22%);
+      }
+      #drag-ghost {
+        transform: translate(-50%, -68%) scale(1.12);
+      }
+    }
+
+    #room-stage {
+      touch-action: none;
+    }
+
+    /* Auto-hide toolbar while actively dragging so the entire room is unobstructed */
+    body.dragging-mode #selection-toolbar {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    @media (max-width: 1023px) {
+      body.has-selection #tray-panel {
+        display: none;
+      }
+    }
+
     .sticker-visual {
       width: 100%;
       height: 100%;
@@ -368,11 +393,11 @@
         </div>
       </div>
 
-      <!-- FLOATING SELECTION TOOLBAR (Bottom-sheet tabbed on mobile, inline on desktop) -->
+      <!-- FLOATING SELECTION TOOLBAR (Bottom-sheet tabbed inline on mobile, inline on desktop) -->
       <div id="selection-toolbar" data-active-tab="basic"
-        class="hidden fixed bottom-3 left-3 right-3 z-40 lg:static lg:mt-3 lg:z-30 glass-card bg-cream/95 lg:bg-cream/85 rounded-3xl lg:rounded-2xl px-3.5 py-3 lg:px-3 lg:py-2 flex flex-col items-center gap-2.5 lg:gap-2 shadow-2xl lg:shadow-lg border-sand max-w-xl lg:max-w-full mx-auto safe-pb lg:pb-2">
+        class="hidden static mt-2.5 w-full lg:mt-3 lg:z-30 glass-card bg-cream/95 lg:bg-cream/85 rounded-2xl px-3 py-2.5 lg:px-3 lg:py-2 flex flex-col items-center gap-2 shadow-lg border-sand max-w-full mx-auto transition-opacity duration-150">
 
-        <!-- Mobile Bottom-Sheet Header & Tab Switcher -->
+        <!-- Mobile Header & Tab Switcher -->
         <div class="w-full flex items-center justify-between gap-2 lg:hidden">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
@@ -380,16 +405,16 @@
           </div>
           <div class="flex items-center bg-oatmeal p-0.5 rounded-xl border border-sand">
             <button data-tab="basic" type="button"
-              class="toolbar-tab-btn min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-terracotta shadow-sm">
+              class="toolbar-tab-btn min-h-[38px] px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-terracotta shadow-sm">
               Basic
             </button>
             <button data-tab="angle" type="button"
-              class="toolbar-tab-btn min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-espressoLight">
+              class="toolbar-tab-btn min-h-[38px] px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-espressoLight">
               Angle
             </button>
           </div>
           <button data-action="done" type="button"
-            class="min-h-[34px] px-3 rounded-xl bg-sage hover:bg-sageDark text-white text-[11px] font-semibold transition cursor-pointer shadow-sm shrink-0">
+            class="min-h-[38px] px-3 rounded-xl bg-sage hover:bg-sageDark text-white text-[11px] font-semibold transition cursor-pointer shadow-sm shrink-0">
             Done
           </button>
         </div>
@@ -522,7 +547,7 @@
     </section>
 
     <!-- CAT STICKERS TRAY (Horizontal swipe strip on mobile, 2-col vertical sidebar on desktop) -->
-    <aside class="w-full lg:w-72 xl:w-80 glass-card rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex flex-col lg:max-h-[calc(100vh-110px)]">
+    <aside id="tray-panel" class="w-full lg:w-72 xl:w-80 glass-card rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex flex-col lg:max-h-[calc(100vh-110px)]">
       <div class="flex items-center justify-between mb-2 sm:mb-3 px-1">
         <div>
           <h2 class="font-display font-bold text-sm sm:text-base text-espresso">Cat Stickers</h2>
@@ -1060,10 +1085,12 @@
       const sel = state.placed.find(p => p.uid === state.selectedUid);
       if (!sel) {
         selectionToolbar.classList.add('hidden');
+        document.body.classList.remove('has-selection');
       } else {
         const def = getStickerDef(sel.stickerId);
         if (selectedCatName && def) selectedCatName.textContent = def.name;
         selectionToolbar.classList.remove('hidden');
+        document.body.classList.add('has-selection');
         const pct = Math.round(safeNum(sel.scale, 1) * 100);
         scaleBadge.textContent = `${pct}%`;
         if (scaleSlider) scaleSlider.value = pct;
@@ -1124,6 +1151,7 @@
             return;
           }
           mode = 'drag';
+          document.body.classList.add('dragging-mode');
           SoundFX.playPeel();
           dragGhost.style.display = 'flex';
         }
@@ -1144,6 +1172,7 @@
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
+        document.body.classList.remove('dragging-mode');
         dragGhost.style.display = 'none';
         guideLayer.querySelectorAll('.is-near').forEach(el => el.classList.remove('is-near'));
 
@@ -1208,7 +1237,6 @@
     function handlePlacedPointerDown(e, item, el) {
       e.stopPropagation();
       e.preventDefault();
-      selectSticker(item.uid);
       SoundFX.playPeel();
 
       el.classList.add('is-dragging');
@@ -1226,7 +1254,12 @@
       const onMove = (ev) => {
         const dx = ev.clientX - startPX;
         const dy = ev.clientY - startPY;
-        if (Math.hypot(dx, dy) > 3) dragged = true;
+        if (Math.hypot(dx, dy) > 4) {
+          if (!dragged) {
+            dragged = true;
+            document.body.classList.add('dragging-mode');
+          }
+        }
         if (rect.width > 0 && rect.height > 0) {
           item.xPct = Math.max(4, Math.min(96, startX + (dx / rect.width) * 100));
           item.yPct = Math.max(4, Math.min(96, startY + (dy / rect.height) * 100));
@@ -1241,7 +1274,9 @@
         try { el.releasePointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
         el.removeEventListener('pointermove', onMove);
         el.removeEventListener('pointerup', onUp);
+        el.removeEventListener('pointercancel', onUp);
         el.classList.remove('is-dragging');
+        document.body.classList.remove('dragging-mode');
         guideLayer.querySelectorAll('.is-near').forEach(t => t.classList.remove('is-near'));
 
         if (dragged) {
@@ -1255,17 +1290,21 @@
             SoundFX.playChime();
             spawnSparkles(item.xPct, item.yPct, 10);
           } else {
+            state.selectedUid = item.uid;
             SoundFX.playPop();
           }
           saveState();
           renderGuides();
           renderTray();
           renderPlacedStickers(item.uid);
+        } else {
+          selectSticker(item.uid);
         }
       };
 
       el.addEventListener('pointermove', onMove);
       el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
     }
 
     roomStage.addEventListener('pointerdown', (e) => {
