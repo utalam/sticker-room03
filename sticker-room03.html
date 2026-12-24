@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Online Sticker Therapy — Cozy Cat Home</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Quicksand & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Quicksand', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FDF8F3',
+            oatmeal: '#F5EDE3',
+            sand: '#E8DDD0',
+            peach: '#F4B8A1',
+            peachSoft: '#FDE9E1',
+            terracotta: '#DC8567',
+            terracottaDark: '#C46C4F',
+            sage: '#86A596',
+            sageDark: '#69897A',
+            espresso: '#423934',
+            espressoLight: '#7A6D65',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FDF8F3;
+      background-image: radial-gradient(#EADFD2 1.2px, transparent 1.2px);
+      background-size: 26px 26px;
+      color: #423934;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cozy-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .cozy-scroll::-webkit-scrollbar-track { background: transparent; }
+    .cozy-scroll::-webkit-scrollbar-thumb { background: #E0D3C4; border-radius: 9999px; }
+    .cozy-scroll::-webkit-scrollbar-thumb:hover { background: #CBBBA8; }
+
+    /* Frosted glass container */
+    .glass-card {
+      background: rgba(255, 252, 248, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(232, 221, 208, 0.92);
+      box-shadow: 0 10px 32px rgba(66, 57, 52, 0.06);
+    }
+
+    /* Die-cut sticker styling (white outline + soft warm shadow) */
+    .diecut-img {
+      filter:
+        drop-shadow(0 0 1.6px #FFFFFF)
+        drop-shadow(0 0 1.6px #FFFFFF)
+        drop-shadow(0 5px 8px rgba(66, 57, 52, 0.18));
+    }
+
+    /* Placed sticker interactive states */
+    .placed-sticker {
+      position: absolute;
+      transform-origin: center center;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: left 0.18s ease, top 0.18s ease;
+    }
+    .placed-sticker.is-dragging {
+      cursor: grabbing;
+      transition: none !important;
+      z-index: 900 !important;
+    }
+    .placed-sticker.is-dragging .sticker-visual {
+      transform: scale(1.09) translateY(-5px);
+      filter:
+        drop-shadow(0 0 2px #FFFFFF)
+        drop-shadow(0 18px 16px rgba(66, 57, 52, 0.28));
+    }
+
+    .sticker-visual {
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.18s ease;
+    }
+
+    @keyframes stickerBounce {
+      0% { transform: scale(1.13); }
+      55% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+    .animate-bounce-drop .sticker-visual {
+      animation: stickerBounce 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Selection ring */
+    .placed-sticker.is-selected::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border: 2px dashed #DC8567;
+      border-radius: 16px;
+      background: rgba(220, 133, 103, 0.08);
+      pointer-events: none;
+    }
+
+    /* Guided Therapy glowing target silhouettes */
+    @keyframes targetPulse {
+      0%, 100% { opacity: 0.44; transform: translate(-50%, -50%) scale(1); }
+      50% { opacity: 0.78; transform: translate(-50%, -50%) scale(1.03); }
+    }
+    .guide-target {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: targetPulse 2.8s ease-in-out infinite;
+      transition: opacity 0.25s ease;
+    }
+    .guide-target img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: brightness(0) invert(1) drop-shadow(0 0 8px rgba(244, 184, 161, 0.95)) drop-shadow(0 0 3px rgba(220, 133, 103, 0.8));
+      opacity: 0.78;
+    }
+    .guide-target.is-near img {
+      filter: brightness(0) invert(1) drop-shadow(0 0 12px rgba(134, 165, 150, 1)) drop-shadow(0 0 6px rgba(134, 165, 150, 0.95));
+      opacity: 0.98;
+    }
+
+    /* Sparkle particles on snap / completion */
+    @keyframes sparklePop {
+      0% { transform: translate(-50%, -50%) scale(0) rotate(0deg); opacity: 1; }
+      70% { opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.1) rotate(90deg); opacity: 0; }
+    }
+    .sparkle-particle {
+      position: absolute;
+      pointer-events: none;
+      z-index: 950;
+      animation: sparklePop 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Floating drag ghost */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.1);
+      filter: drop-shadow(0 18px 18px rgba(66, 57, 52, 0.28));
+      display: none;
+    }
+
+    /* Tray items: horizontal scroll on mobile, drag on desktop */
+    .tray-item {
+      touch-action: pan-x;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, border-color 0.18s ease;
+    }
+    @media (min-width: 1024px) {
+      .tray-item { touch-action: none; }
+    }
+    .tray-item:hover { transform: translateY(-3px) scale(1.03); }
+    .tray-item:active { transform: scale(0.94); }
+    .tray-item.is-completed { opacity: 0.58; }
+
+    /* Touch-friendly custom range slider thumbs (22px × 22px) */
+    input[type="range"].cozy-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 9999px;
+      background: #E8DDD0;
+      outline: none;
+    }
+    input[type="range"].cozy-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #DC8567;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(66, 57, 52, 0.24);
+      cursor: pointer;
+    }
+    input[type="range"].cozy-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #DC8567;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(66, 57, 52, 0.24);
+      cursor: pointer;
+    }
+    input[type="range"].cozy-slider.is-sage::-webkit-slider-thumb { background: #86A596; }
+    input[type="range"].cozy-slider.is-sage::-moz-range-thumb { background: #86A596; }
+
+    /* Safe-area bottom padding for notched mobile devices */
+    .safe-pb {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    /* Mobile bottom-sheet slide-up animation */
+    @keyframes sheetSlideUp {
+      from { transform: translateY(18px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @media (max-width: 1023px) {
+      #selection-toolbar:not(.hidden) {
+        animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* Hide inactive tab pane on mobile so bottom-sheet stays compact */
+      #selection-toolbar[data-active-tab="basic"] .toolbar-pane-angle {
+        display: none;
+      }
+      #selection-toolbar[data-active-tab="angle"] .toolbar-pane-basic {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col font-sans selection:bg-peach/30">
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <header class="w-full px-3 pt-2.5 pb-1.5 sm:px-6 sm:pt-3 sm:pb-2 lg:px-8 z-30">
+    <div class="max-w-7xl mx-auto glass-card rounded-2xl sm:rounded-3xl px-3 py-2 sm:px-5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2 sm:gap-2.5 order-1">
+        <div class="w-9 h-9 rounded-2xl bg-peachSoft border border-peach/60 flex items-center justify-center text-terracotta shadow-sm shrink-0">
+          <!-- Cute Cat Ear & Sparkle Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 10L4 4l5 3a9 9 0 0 1 6 0l5-3-1 6c1.2 1.4 2 3.1 2 5 0 4-4 6-9 6s-9-2-9-6c0-1.9.8-3.6 2-5z"/>
+            <circle cx="9" cy="13.5" r="1" fill="currentColor" stroke="none"/>
+            <circle cx="15" cy="13.5" r="1" fill="currentColor" stroke="none"/>
+            <path d="M10.5 16c.5.5 2.5.5 3 0"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-sm sm:text-lg leading-tight text-espresso tracking-tight">Online Sticker Therapy</h1>
+          <p class="text-[11px] text-espressoLight leading-tight">Cozy 3D Isometric Cat Home</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher (Full-width row on mobile, centered inline on desktop) -->
+      <div class="order-3 w-full md:order-2 md:w-auto flex items-center bg-oatmeal/90 p-1 rounded-2xl border border-sand">
+        <button id="mode-guided" type="button"
+          class="flex-1 md:flex-none min-h-[38px] md:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer bg-white text-terracotta shadow-sm">
+          Guided Therapy
+        </button>
+        <button id="mode-free" type="button"
+          class="flex-1 md:flex-none min-h-[38px] md:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-espressoLight hover:text-espresso">
+          Free Decorate
+        </button>
+      </div>
+
+      <!-- Actions (Touch-friendly 40px targets on mobile) -->
+      <div class="flex items-center gap-1 sm:gap-2 order-2 md:order-3">
+        <!-- Peek Guide Toggle -->
+        <button id="btn-peek" type="button" title="Peek Target Layout Guide"
+          class="min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center gap-1.5 px-2 sm:px-3 py-2 rounded-xl bg-peachSoft/80 hover:bg-peachSoft text-terracottaDark text-xs font-semibold transition cursor-pointer border border-peach/60">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span class="hidden sm:inline">Peek Guide</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="btn-sound" type="button" title="Toggle Sound"
+          class="min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center p-2 rounded-xl bg-oatmeal/80 hover:bg-oatmeal text-espresso transition cursor-pointer border border-sand">
+          <span id="sound-on-icon">
+            <svg class="w-4 h-4 text-sageDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+          </span>
+          <span id="sound-off-icon" class="hidden">
+            <svg class="w-4 h-4 text-espressoLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </span>
+        </button>
+
+        <!-- Reset -->
+        <button id="btn-reset" type="button" title="Reset Cat Home"
+          class="min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center p-2 rounded-xl bg-oatmeal/80 hover:bg-peachSoft text-espresso hover:text-terracottaDark transition cursor-pointer border border-sand">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+
+        <!-- Save PNG -->
+        <button id="btn-download" type="button" title="Save PNG Snapshot"
+          class="min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-sage hover:bg-sageDark text-white text-xs font-semibold transition cursor-pointer shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="hidden sm:inline">Save PNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN WORKSPACE ================= -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-3 safe-pb pt-1 sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-3 sm:gap-4 lg:gap-5 items-stretch">
+
+    <!-- ROOM STAGE -->
+    <section class="flex-1 glass-card rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 flex flex-col items-center justify-center relative overflow-hidden">
+
+      <!-- Top status bar -->
+      <div class="w-full flex items-center justify-between gap-2 mb-2 px-1 z-20">
+        <span id="progress-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cream border border-sand text-xs font-semibold text-espressoLight shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+          <span id="progress-text">Guided Therapy: 0 / 6 placed</span>
+        </span>
+        <span class="text-[11px] text-espressoLight/90 hidden sm:inline">Drag a cat onto the glowing outlines</span>
+      </div>
+
+      <!-- 4:3 Room Aspect-Ratio Stage matching isometric cat room image -->
+      <div id="room-stage" class="relative w-full max-w-[780px] aspect-[4/3] rounded-2xl overflow-hidden bg-peachSoft/40 border border-sand/70 shadow-inner select-none">
+        <!-- 3D Isometric Cozy Cat Room Background -->
+        <img id="room-bg-img" src="" alt="Cozy 3D Isometric Cat Home Background"
+          class="absolute inset-0 w-full h-full object-cover pointer-events-none select-none" />
+
+        <!-- Fallback notice if background image path is missing locally -->
+        <div id="bg-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-cream/95 text-espressoLight border-4 border-dashed border-peach/60 m-2 rounded-2xl">
+          <svg class="w-10 h-10 text-peach mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+          </svg>
+          <p class="font-display font-bold text-sm text-espresso mb-1">Room Background Not Found</p>
+          <p class="text-xs max-w-sm">Place <code id="bg-fallback-name" class="font-semibold text-terracottaDark bg-peachSoft/60 px-1.5 py-0.5 rounded"></code> in the same folder or update <code class="font-semibold">ROOM_CONFIG.emptyRoom</code> in the HTML.</p>
+        </div>
+
+        <!-- Guided Therapy Target Silhouettes Layer -->
+        <div id="guide-layer" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- Placed Cat Stickers Layer -->
+        <div id="stickers-layer" class="absolute inset-0 overflow-hidden"></div>
+
+        <!-- Peek Guide Overlay (Reference Layout) -->
+        <div id="peek-overlay" class="hidden absolute inset-0 z-40 bg-cream/20 pointer-events-none transition-opacity duration-300">
+          <img id="peek-img" src="" alt="Target Layout Reference"
+            class="w-full h-full object-cover opacity-55" />
+          <div class="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-espresso/85 text-cream text-[11px] font-medium whitespace-nowrap">
+            Room Guide — Tap "Peek Guide" to hide
+          </div>
+        </div>
+      </div>
+
+      <!-- FLOATING SELECTION TOOLBAR (Bottom-sheet tabbed on mobile, inline on desktop) -->
+      <div id="selection-toolbar" data-active-tab="basic"
+        class="hidden fixed bottom-3 left-3 right-3 z-40 lg:static lg:mt-3 lg:z-30 glass-card bg-cream/95 lg:bg-cream/85 rounded-3xl lg:rounded-2xl px-3.5 py-3 lg:px-3 lg:py-2 flex flex-col items-center gap-2.5 lg:gap-2 shadow-2xl lg:shadow-lg border-sand max-w-xl lg:max-w-full mx-auto safe-pb lg:pb-2">
+
+        <!-- Mobile Bottom-Sheet Header & Tab Switcher -->
+        <div class="w-full flex items-center justify-between gap-2 lg:hidden">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
+            <span id="selected-cat-name" class="font-display font-bold text-sm text-espresso truncate">Cat</span>
+          </div>
+          <div class="flex items-center bg-oatmeal p-0.5 rounded-xl border border-sand">
+            <button data-tab="basic" type="button"
+              class="toolbar-tab-btn min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-terracotta shadow-sm">
+              Basic
+            </button>
+            <button data-tab="angle" type="button"
+              class="toolbar-tab-btn min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-espressoLight">
+              Angle
+            </button>
+          </div>
+          <button data-action="done" type="button"
+            class="min-h-[34px] px-3 rounded-xl bg-sage hover:bg-sageDark text-white text-[11px] font-semibold transition cursor-pointer shadow-sm shrink-0">
+            Done
+          </button>
+        </div>
+
+        <!-- BASIC PANE: Scale slider/buttons, Flip, Layering, Duplicate, Copy Config, Delete -->
+        <div class="toolbar-pane-basic w-full flex flex-col lg:flex-row lg:flex-wrap justify-center items-center gap-2 lg:gap-1.5">
+          <!-- Size Control with touch-friendly slider on mobile -->
+          <div class="w-full lg:w-auto flex items-center gap-1.5">
+            <button data-action="scale-down" type="button" title="Smaller"
+              class="min-w-[40px] min-h-[40px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl bg-oatmeal/60 lg:bg-transparent hover:bg-oatmeal text-espresso transition cursor-pointer shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <input id="scale-slider" type="range" min="45" max="220" value="100"
+              class="cozy-slider flex-1 lg:hidden cursor-pointer" />
+            <span id="scale-badge" class="text-[11px] font-semibold text-espressoLight w-10 text-center tabular-nums shrink-0">100%</span>
+            <button data-action="scale-up" type="button" title="Larger"
+              class="min-w-[40px] min-h-[40px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl bg-oatmeal/60 lg:bg-transparent hover:bg-oatmeal text-espresso transition cursor-pointer shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+
+          <div class="w-px h-4 bg-sand mx-0.5 hidden lg:block"></div>
+
+          <!-- Quick Action Buttons -->
+          <div class="w-full lg:w-auto flex flex-wrap justify-between sm:justify-center items-center gap-1.5">
+            <button data-action="flip" type="button" title="Flip Horizontal"
+              class="min-w-[42px] min-h-[42px] lg:min-w-[36px] lg:min-h-[36px] px-2.5 rounded-xl bg-oatmeal/60 lg:bg-transparent hover:bg-oatmeal text-espresso text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/>
+                <path d="M12 20v2M12 14v2M12 8v2M12 2v2"/>
+              </svg>
+              <span class="hidden sm:inline">Flip</span>
+            </button>
+
+            <button data-action="forward" type="button" title="Bring Forward"
+              class="min-w-[42px] min-h-[42px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl bg-oatmeal/60 lg:bg-transparent hover:bg-oatmeal text-espresso transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+              </svg>
+            </button>
+
+            <button data-action="backward" type="button" title="Send Backward"
+              class="min-w-[42px] min-h-[42px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl bg-oatmeal/60 lg:bg-transparent hover:bg-oatmeal text-espresso transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="12" height="12" rx="2"/><path d="M16 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-2"/>
+              </svg>
+            </button>
+
+            <button data-action="duplicate" type="button" title="Duplicate"
+              class="min-w-[42px] min-h-[42px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl bg-oatmeal/60 lg:bg-transparent hover:bg-oatmeal text-espresso transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+
+            <button data-action="copy-config" type="button" title="Copy perfected position & angle for STICKERS config"
+              class="min-h-[42px] lg:min-h-[36px] px-2.5 rounded-xl bg-oatmeal/70 hover:bg-sage/20 text-espresso hover:text-sageDark text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer border border-sand">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span class="hidden sm:inline">Copy Config</span>
+            </button>
+
+            <button data-action="delete" type="button" title="Remove"
+              class="min-w-[42px] min-h-[42px] lg:min-w-[36px] lg:min-h-[36px] flex items-center justify-center rounded-xl bg-peachSoft/60 lg:bg-transparent hover:bg-peachSoft text-terracottaDark transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </button>
+
+            <button data-action="done" type="button" title="Deselect cat"
+              class="hidden lg:inline-flex items-center justify-center min-h-[36px] px-3 rounded-xl bg-sage hover:bg-sageDark text-white text-[11px] font-semibold transition cursor-pointer shadow-sm">
+              Done
+            </button>
+          </div>
+        </div>
+
+        <!-- ANGLE PANE: Isometric Plane Presets & Fine-Tune Perspective Sliders -->
+        <div class="toolbar-pane-angle w-full lg:border-t lg:border-sand/70 lg:pt-2 flex flex-col items-center gap-2.5 lg:gap-2">
+          <!-- Quick Plane Presets -->
+          <div class="w-full sm:w-auto flex flex-wrap justify-center items-center gap-1 bg-oatmeal/80 p-1 rounded-xl border border-sand">
+            <button data-preset="normal" type="button" title="Reset to default orientation"
+              class="preset-btn flex-1 sm:flex-none min-h-[36px] lg:min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-espressoLight hover:text-espresso">
+              Normal
+            </button>
+            <button data-preset="left-wall" type="button" title="Align with Left Wall plane"
+              class="preset-btn flex-1 sm:flex-none min-h-[36px] lg:min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-espressoLight hover:text-espresso">
+              Left Wall
+            </button>
+            <button data-preset="right-wall" type="button" title="Align with Right Wall plane"
+              class="preset-btn flex-1 sm:flex-none min-h-[36px] lg:min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-espressoLight hover:text-espresso">
+              Right Wall
+            </button>
+            <button data-preset="floor" type="button" title="Align flat with Floor plane"
+              class="preset-btn flex-1 sm:flex-none min-h-[36px] lg:min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-espressoLight hover:text-espresso">
+              Floor
+            </button>
+          </div>
+
+          <!-- Fine-Tune Sliders -->
+          <div class="w-full grid grid-cols-1 sm:flex sm:flex-wrap sm:justify-center items-center gap-2.5 sm:gap-x-3 sm:gap-y-1.5">
+            <label class="flex items-center gap-2 text-[11px] font-semibold text-espressoLight">
+              <span class="w-12 sm:w-auto shrink-0">Slant Y</span>
+              <input id="skewy-slider" type="range" min="-35" max="35" value="0"
+                class="cozy-slider flex-1 sm:flex-none sm:w-20 cursor-pointer" />
+              <span id="skewy-badge" class="w-8 text-right text-espresso tabular-nums shrink-0">0°</span>
+            </label>
+
+            <label class="flex items-center gap-2 text-[11px] font-semibold text-espressoLight">
+              <span class="w-12 sm:w-auto shrink-0">Slant X</span>
+              <input id="skewx-slider" type="range" min="-35" max="35" value="0"
+                class="cozy-slider flex-1 sm:flex-none sm:w-20 cursor-pointer" />
+              <span id="skewx-badge" class="w-8 text-right text-espresso tabular-nums shrink-0">0°</span>
+            </label>
+
+            <label class="flex items-center gap-2 text-[11px] font-semibold text-espressoLight">
+              <span class="w-12 sm:w-auto shrink-0">Tilt</span>
+              <input id="rotate-slider" type="range" min="-30" max="30" value="0"
+                class="cozy-slider is-sage flex-1 sm:flex-none sm:w-16 cursor-pointer" />
+              <span id="rotate-badge" class="w-8 text-right text-espresso tabular-nums shrink-0">0°</span>
+            </label>
+
+            <button data-action="reset-angle" type="button" title="Reset Slant & Tilt to 0°"
+              class="min-h-[38px] lg:min-h-[32px] px-3 py-1 rounded-xl lg:rounded-lg bg-oatmeal hover:bg-peachSoft text-[11px] font-semibold text-espresso hover:text-terracottaDark transition cursor-pointer border border-sand">
+              Reset Angle
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAT STICKERS TRAY (Horizontal swipe strip on mobile, 2-col vertical sidebar on desktop) -->
+    <aside class="w-full lg:w-72 xl:w-80 glass-card rounded-2xl sm:rounded-3xl p-3 sm:p-4 flex flex-col lg:max-h-[calc(100vh-110px)]">
+      <div class="flex items-center justify-between mb-2 sm:mb-3 px-1">
+        <div>
+          <h2 class="font-display font-bold text-sm sm:text-base text-espresso">Cat Stickers</h2>
+          <p class="text-[11px] text-espressoLight lg:hidden">Tap a cat to place, or drag it into the room</p>
+          <p class="text-[11px] text-espressoLight hidden lg:block">Drag onto the glowing outlines</p>
+        </div>
+        <span id="sticker-count-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-oatmeal text-espressoLight border border-sand">6</span>
+      </div>
+
+      <div id="sticker-tray" class="cozy-scroll flex flex-nowrap overflow-x-auto gap-2.5 pb-1.5 snap-x snap-mandatory lg:grid lg:grid-cols-2 lg:overflow-y-auto lg:overflow-x-hidden lg:pr-1 lg:pb-1">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- Drag Ghost -->
+  <div id="drag-ghost" class="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center"></div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-espresso/30 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card bg-cream rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-sand">
+      <h3 class="font-display font-bold text-lg text-espresso mb-1">Reset this cozy cat home?</h3>
+      <p class="text-sm text-espressoLight mb-5">All placed cats will return to the tray so you can arrange them fresh.</p>
+      <div class="flex gap-2.5">
+        <button id="modal-cancel" type="button" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-oatmeal hover:bg-sand text-espresso text-sm font-medium transition cursor-pointer">Cancel</button>
+        <button id="modal-confirm" type="button" class="flex-1 min-h-[44px] py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-sm font-semibold transition cursor-pointer">Reset Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snapshot Preview Modal (Fallback for local file:// SecurityError) -->
+  <div id="snapshot-modal" class="hidden fixed inset-0 z-50 bg-espresso/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card bg-cream rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border-sand flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="font-display font-bold text-lg text-espresso">Unlock 1-Click PNG Download</h3>
+          <p class="text-xs sm:text-sm text-espressoLight mt-1">
+            Your browser marks local <code class="bg-oatmeal px-1 py-0.5 rounded text-espresso">file://</code> images as restricted when exporting to PNG. Select <code class="bg-oatmeal px-1 py-0.5 rounded text-espresso">empty-room.jpeg</code> and your cat PNGs once to unlock instant 1-click downloads for this session—or run this page with <strong>VS Code Live Server</strong> to skip this step completely.
+          </p>
+        </div>
+        <button id="snapshot-close" type="button" title="Close"
+          class="px-3 py-1.5 rounded-xl bg-oatmeal hover:bg-peachSoft text-espresso hover:text-terracottaDark text-xs font-semibold transition cursor-pointer shrink-0 border border-sand">
+          Close
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <input id="unlock-files-input" type="file" accept="image/*" multiple class="hidden" />
+        <button id="btn-unlock-download" type="button"
+          class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sage hover:bg-sageDark text-white text-xs sm:text-sm font-semibold transition cursor-pointer shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Select Your Cat Home Images to Download PNG</span>
+        </button>
+        <span class="text-[11px] text-espressoLight">Tip: Press <strong>Ctrl+A</strong> / <strong>Cmd+A</strong> inside your folder to select them all at once.</span>
+      </div>
+
+      <div id="snapshot-canvas-holder" class="w-full max-h-[58vh] overflow-auto flex items-center justify-center rounded-2xl bg-oatmeal/50 border border-sand/70 p-2">
+        <!-- Rendered live <canvas> injected here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300 w-[calc(100%-2rem)] sm:w-auto max-w-sm">
+    <div class="bg-espresso/95 text-cream px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2 justify-center sm:justify-start">
+      <span class="w-2 h-2 rounded-full bg-sage shrink-0"></span>
+      <span id="toast-message">Saved!</span>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+     * EDIT ALL IMAGES HERE (COZY CAT HOME BACKGROUND & CAT STICKER PNGs)
+     * -------------------------------------------------------------------------
+     * Paths can be relative filenames in the same folder or URLs.
+     * Use the "Copy Config" button on any selected cat to copy its exact spot!
+     * ========================================================================= */
+    const ROOM_CONFIG = {
+      emptyRoom: 'empty-room.jpeg',
+      referenceRoom: 'empty-room.jpeg'
+    };
+
+    const STICKERS = [
+      { id: 'maine-coon',        name: 'Maine Coon',        src: 'maine-coon.png',        defaultX: 48, defaultY: 66, defaultScale: 17, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 6 },
+      { id: 'ragdoll',           name: 'Ragdoll',           src: 'ragdoll.png',           defaultX: 43, defaultY: 63, defaultScale: 14, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: -8, zIndex: 7 },
+      { id: 'persian',           name: 'Persian',           src: 'persian.png',           defaultX: 39, defaultY: 46, defaultScale: 12, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 4 },
+      { id: 'british-shorthair', name: 'British Shorthair', src: 'british-shorthair.png', defaultX: 59, defaultY: 63, defaultScale: 13, flip: true,  defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 6 },
+      { id: 'bengal',            name: 'Bengal',            src: 'bengal.png',            defaultX: 59, defaultY: 48, defaultScale: 13, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 5 },
+      { id: 'scottish-fold',     name: 'Scottish Fold',     src: 'scottish-fold.png',     defaultX: 49, defaultY: 77, defaultScale: 12, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 8 }
+    ];
+
+    /* =========================================================================
+     * 1. SAFE NUMBER & TRANSFORM HELPERS
+     * ========================================================================= */
+    function safeNum(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function normalizeStickerItem(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const def = getStickerDef(raw.stickerId);
+      if (!def) return null;
+      return {
+        uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : ('stk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+        stickerId: def.id,
+        xPct: Math.max(4, Math.min(96, safeNum(raw.xPct, def.defaultX))),
+        yPct: Math.max(4, Math.min(96, safeNum(raw.yPct, def.defaultY))),
+        scale: Math.max(0.45, Math.min(2.2, safeNum(raw.scale, 1))),
+        flipX: typeof raw.flipX === 'boolean' ? raw.flipX : Boolean(def.flip),
+        skewX: Math.max(-35, Math.min(35, safeNum(raw.skewX, def.defaultSkewX || 0))),
+        skewY: Math.max(-35, Math.min(35, safeNum(raw.skewY, def.defaultSkewY || 0))),
+        rotate: Math.max(-180, Math.min(180, safeNum(raw.rotate, def.defaultRotate || 0))),
+        zIndex: Math.max(1, Math.round(safeNum(raw.zIndex, def.zIndex || 1))),
+        snapped: Boolean(raw.snapped)
+      };
+    }
+
+    // Single source of truth for CSS isometric perspective transforms
+    function buildTransform(item, includeTranslate = true) {
+      const sx = safeNum(item.skewX, 0);
+      const sy = safeNum(item.skewY, 0);
+      const rot = safeNum(item.rotate, 0);
+      const flip = item.flipX ? -1 : 1;
+      const prefix = includeTranslate ? 'translate(-50%, -50%) ' : '';
+      return `${prefix}skew(${sx}deg, ${sy}deg) rotate(${rot}deg) scaleX(${flip})`;
+    }
+
+    /* =========================================================================
+     * 2. PROCEDURAL WEB AUDIO (Peel, Soft Pop, Celebratory Wind Chime Chord)
+     * ========================================================================= */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) { /* ignore audio init errors */ }
+      },
+      playPeel() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(560, now + 0.08);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.1);
+      },
+      playPop() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.12);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.14);
+      },
+      playChime() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.075);
+          gain.gain.setValueAtTime(0.001, now + i * 0.075);
+          gain.gain.linearRampToValueAtTime(0.09, now + i * 0.075 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.9);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.075); osc.stop(now + i * 0.075 + 0.95);
+        });
+      },
+      playClick() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(380, now + 0.04);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.05);
+      },
+      playRemove() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(380, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.12);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.14);
+      }
+    };
+
+    // Fallback SVG placeholder showing the cat name and expected filename
+    function createFallbackSVG(label, filename) {
+      const safeName = String(label || 'Cat').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const safeFile = String(filename || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const shortFile = safeFile.length > 18 ? safeFile.slice(0, 15) + '...' : safeFile;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <rect x="6" y="6" width="108" height="108" rx="22" fill="#FDE9E1" stroke="#F4B8A1" stroke-width="4" stroke-dasharray="6 4"/>
+        <text x="60" y="54" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#C46C4F">${safeName}</text>
+        <text x="60" y="74" text-anchor="middle" font-family="monospace" font-size="9" fill="#7A6D65">${shortFile}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    /* =========================================================================
+     * 3. STATE & LOCALSTORAGE (UNIQUE KEY FOR COZY CAT HOME)
+     * ========================================================================= */
+    const STORAGE_KEY = 'onlineStickerTherapy_catHome_v1';
+    const state = {
+      mode: 'guided',
+      placed: [],
+      selectedUid: null,
+      nextZ: 20,
+      celebrated: false
+    };
+
+    function getStickerDef(id) {
+      return STICKERS.find(s => s.id === id);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mode: state.mode,
+          placed: state.placed,
+          nextZ: state.nextZ
+        }));
+      } catch (e) {
+        console.warn('Storage save skipped:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && (parsed.mode === 'guided' || parsed.mode === 'free')) {
+          state.mode = parsed.mode;
+        }
+        if (parsed && Array.isArray(parsed.placed)) {
+          state.placed = parsed.placed
+            .map(normalizeStickerItem)
+            .filter(Boolean);
+        }
+        if (parsed && Number.isFinite(Number(parsed.nextZ))) {
+          state.nextZ = Math.max(20, Math.round(Number(parsed.nextZ)));
+        }
+      } catch (e) {
+        console.warn('Storage load failed, starting fresh:', e);
+      }
+    }
+
+    /* =========================================================================
+     * 4. DOM REFERENCES & HELPERS
+     * ========================================================================= */
+    const roomStage = document.getElementById('room-stage');
+    const roomBgImg = document.getElementById('room-bg-img');
+    const peekImg = document.getElementById('peek-img');
+    const bgFallback = document.getElementById('bg-fallback');
+    const bgFallbackName = document.getElementById('bg-fallback-name');
+    const guideLayer = document.getElementById('guide-layer');
+    const stickersLayer = document.getElementById('stickers-layer');
+    const stickerTray = document.getElementById('sticker-tray');
+    const selectionToolbar = document.getElementById('selection-toolbar');
+    const selectedCatName = document.getElementById('selected-cat-name');
+    const scaleBadge = document.getElementById('scale-badge');
+    const scaleSlider = document.getElementById('scale-slider');
+    const skewXSlider = document.getElementById('skewx-slider');
+    const skewXBadge = document.getElementById('skewx-badge');
+    const skewYSlider = document.getElementById('skewy-slider');
+    const skewYBadge = document.getElementById('skewy-badge');
+    const rotateSlider = document.getElementById('rotate-slider');
+    const rotateBadge = document.getElementById('rotate-badge');
+    const dragGhost = document.getElementById('drag-ghost');
+    const peekOverlay = document.getElementById('peek-overlay');
+    const progressText = document.getElementById('progress-text');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+      if (!toast || !toastMessage) return;
+      toastMessage.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-3'), 2600);
+    }
+
+    // Safe clipboard copy with navigator.clipboard + hidden textarea fallback
+    async function copyTextSafely(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (e) {
+          // Fall through to execCommand fallback (e.g., file:// or iframe)
+        }
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      } finally {
+        ta.remove();
+      }
+      return ok;
+    }
+
+    // Spawn celebratory sparkles inside the room stage
+    function spawnSparkles(xPct, yPct, count = 12) {
+      const colors = ['#F4B8A1', '#FFD97D', '#86A596', '#FFFFFF'];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'sparkle-particle';
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const dist = 28 + Math.random() * 44;
+        p.style.left = `${xPct}%`;
+        p.style.top = `${yPct}%`;
+        p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+        const color = colors[i % colors.length];
+        p.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="${color}"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>`;
+        stickersLayer.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+      }
+    }
+
+    /* =========================================================================
+     * 5. RENDERING (BACKGROUND, GUIDED SILHOUETTES, TRAY, PLACED CATS)
+     * ========================================================================= */
+    function renderBackground() {
+      bgFallback.classList.add('hidden');
+      roomBgImg.classList.remove('hidden');
+      roomBgImg.src = ROOM_CONFIG.emptyRoom;
+      peekImg.src = ROOM_CONFIG.referenceRoom;
+      bgFallbackName.textContent = ROOM_CONFIG.emptyRoom;
+    }
+
+    roomBgImg.addEventListener('error', () => {
+      roomBgImg.classList.add('hidden');
+      bgFallback.classList.remove('hidden');
+    });
+
+    function renderGuides() {
+      guideLayer.innerHTML = '';
+      if (state.mode !== 'guided') return;
+
+      const snappedIds = new Set(state.placed.filter(p => p.snapped).map(p => p.stickerId));
+      STICKERS.forEach(def => {
+        if (snappedIds.has(def.id)) return;
+        const el = document.createElement('div');
+        el.className = 'guide-target';
+        el.dataset.targetFor = def.id;
+        el.style.left = `${def.defaultX}%`;
+        el.style.top = `${def.defaultY}%`;
+        el.style.width = `${def.defaultScale}%`;
+        el.style.aspectRatio = '1 / 1';
+        el.style.zIndex = def.zIndex;
+
+        const img = document.createElement('img');
+        img.src = def.src;
+        img.alt = '';
+        img.style.transform = buildTransform({
+          skewX: def.defaultSkewX || 0,
+          skewY: def.defaultSkewY || 0,
+          rotate: def.defaultRotate || 0,
+          flipX: Boolean(def.flip)
+        }, false);
+        img.onerror = () => { img.src = createFallbackSVG(def.name, def.src); };
+        el.appendChild(img);
+        guideLayer.appendChild(el);
+      });
+    }
+
+    function renderTray() {
+      const countBadge = document.getElementById('sticker-count-badge');
+      if (countBadge) countBadge.textContent = STICKERS.length;
+      stickerTray.innerHTML = '';
+
+      const snappedIds = new Set(state.placed.filter(p => p.snapped).map(p => p.stickerId));
+
+      STICKERS.forEach(def => {
+        const isDone = state.mode === 'guided' && snappedIds.has(def.id);
+        const card = document.createElement('div');
+        card.dataset.stickerId = def.id;
+        card.className = `tray-item min-w-[82px] w-[82px] shrink-0 snap-start lg:min-w-0 lg:w-auto bg-cream/95 hover:bg-white border border-sand rounded-2xl p-2 flex flex-col items-center gap-1 cursor-grab active:cursor-grabbing relative ${isDone ? 'is-completed' : ''}`;
+        if (isDone) {
+          const check = document.createElement('span');
+          check.className = 'absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-sage text-white text-[10px] flex items-center justify-center font-bold shadow-sm';
+          check.textContent = '✓';
+          card.appendChild(check);
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center pointer-events-none';
+        const img = document.createElement('img');
+        img.src = def.src;
+        img.alt = def.name;
+        img.className = 'w-full h-full object-contain diecut-img';
+        img.onerror = () => {
+          img.src = createFallbackSVG(def.name, def.src);
+        };
+        wrap.appendChild(img);
+
+        const label = document.createElement('span');
+        label.className = 'text-[11px] font-medium text-espressoLight truncate w-full text-center pointer-events-none';
+        label.textContent = def.name;
+
+        card.appendChild(wrap);
+        card.appendChild(label);
+        card.addEventListener('pointerdown', (e) => handleTrayPointerDown(e, def));
+        stickerTray.appendChild(card);
+      });
+    }
+
+    function renderPlacedStickers(popUid = null) {
+      stickersLayer.innerHTML = '';
+      state.placed.forEach(item => {
+        const def = getStickerDef(item.stickerId);
+        if (!def) return;
+        const el = document.createElement('div');
+        el.className = 'placed-sticker';
+        if (item.uid === state.selectedUid) el.classList.add('is-selected');
+        if (item.uid === popUid) el.classList.add('animate-bounce-drop');
+        el.dataset.uid = item.uid;
+        el.style.left = `${safeNum(item.xPct, def.defaultX)}%`;
+        el.style.top = `${safeNum(item.yPct, def.defaultY)}%`;
+        el.style.width = `${(def.defaultScale || 13) * safeNum(item.scale, 1)}%`;
+        el.style.aspectRatio = '1 / 1';
+        el.style.zIndex = safeNum(item.zIndex, 1);
+        el.style.transform = buildTransform(item, true);
+
+        const visual = document.createElement('div');
+        visual.className = 'sticker-visual';
+        const img = document.createElement('img');
+        img.src = def.src;
+        img.alt = def.name;
+        img.className = 'w-full h-full object-contain diecut-img pointer-events-none';
+        img.onerror = () => { img.src = createFallbackSVG(def.name, def.src); };
+        visual.appendChild(img);
+        el.appendChild(visual);
+
+        el.addEventListener('pointerdown', (e) => handlePlacedPointerDown(e, item, el));
+        stickersLayer.appendChild(el);
+      });
+
+      updateProgressAndToolbar();
+    }
+
+    function updatePresetHighlight(item) {
+      const sx = safeNum(item.skewX, 0);
+      const sy = safeNum(item.skewY, 0);
+      const rot = safeNum(item.rotate, 0);
+      const flip = Boolean(item.flipX);
+
+      let active = '';
+      if (sx === 0 && sy === 0 && rot === 0) active = 'normal';
+      else if (!flip && sx === 0 && sy === -12 && rot === 0) active = 'left-wall';
+      else if (flip && sx === 0 && sy === 12 && rot === 0) active = 'right-wall';
+      else if (sx === -20 && sy === 10 && rot === 0) active = 'floor';
+
+      selectionToolbar.querySelectorAll('.preset-btn').forEach(btn => {
+        const isActive = btn.dataset.preset === active;
+        btn.classList.toggle('bg-white', isActive);
+        btn.classList.toggle('text-terracotta', isActive);
+        btn.classList.toggle('shadow-sm', isActive);
+        btn.classList.toggle('text-espressoLight', !isActive);
+      });
+    }
+
+    function updateProgressAndToolbar() {
+      const snappedCount = new Set(state.placed.filter(p => p.snapped).map(p => p.stickerId)).size;
+      if (state.mode === 'guided') {
+        progressText.textContent = `Guided Therapy: ${snappedCount} / ${STICKERS.length} placed`;
+        if (snappedCount === STICKERS.length && !state.celebrated) {
+          state.celebrated = true;
+          SoundFX.playChime();
+          spawnSparkles(50, 54, 24);
+          showToast('Meow! Your cozy cat home is complete!');
+        }
+      } else {
+        progressText.textContent = `Free Decorate: ${state.placed.length} cat${state.placed.length === 1 ? '' : 's'}`;
+      }
+
+      const sel = state.placed.find(p => p.uid === state.selectedUid);
+      if (!sel) {
+        selectionToolbar.classList.add('hidden');
+      } else {
+        const def = getStickerDef(sel.stickerId);
+        if (selectedCatName && def) selectedCatName.textContent = def.name;
+        selectionToolbar.classList.remove('hidden');
+        const pct = Math.round(safeNum(sel.scale, 1) * 100);
+        scaleBadge.textContent = `${pct}%`;
+        if (scaleSlider) scaleSlider.value = pct;
+        const sx = safeNum(sel.skewX, 0);
+        const sy = safeNum(sel.skewY, 0);
+        const rot = safeNum(sel.rotate, 0);
+        skewXSlider.value = sx;
+        skewXBadge.textContent = `${sx}°`;
+        skewYSlider.value = sy;
+        skewYBadge.textContent = `${sy}°`;
+        rotateSlider.value = Math.max(-30, Math.min(30, rot));
+        rotateBadge.textContent = `${rot}°`;
+        updatePresetHighlight(sel);
+      }
+    }
+
+    function selectSticker(uid) {
+      state.selectedUid = uid;
+      document.querySelectorAll('.placed-sticker').forEach(el => {
+        el.classList.toggle('is-selected', el.dataset.uid === uid);
+      });
+      updateProgressAndToolbar();
+    }
+
+    /* =========================================================================
+     * 6. POINTER EVENTS DRAG & DROP + MAGNETIC SNAP
+     * ========================================================================= */
+    function checkMagneticSnap(def, xPct, yPct) {
+      if (state.mode !== 'guided' || !def) return false;
+      const dist = Math.hypot(xPct - def.defaultX, yPct - def.defaultY);
+      return dist < 10.5;
+    }
+
+    function handleTrayPointerDown(e, def) {
+      const isTouch = e.pointerType === 'touch';
+      // Keep native horizontal scroll working on touch trays
+      if (!isTouch) e.preventDefault();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      let mode = 'pending'; // 'pending' | 'drag' | 'scroll'
+
+      const ghostImg = document.createElement('img');
+      ghostImg.src = def.src;
+      ghostImg.className = 'w-full h-full object-contain diecut-img';
+      ghostImg.onerror = () => { ghostImg.src = createFallbackSVG(def.name, def.src); };
+      dragGhost.innerHTML = '';
+      dragGhost.appendChild(ghostImg);
+
+      const onMove = (ev) => {
+        if (mode === 'scroll') return;
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (mode === 'pending' && Math.hypot(dx, dy) > 8) {
+          // On touch screens, horizontal swipes scroll the tray instead of peeling
+          if (isTouch && Math.abs(dx) > Math.abs(dy)) {
+            mode = 'scroll';
+            return;
+          }
+          mode = 'drag';
+          SoundFX.playPeel();
+          dragGhost.style.display = 'flex';
+        }
+        if (mode === 'drag') {
+          dragGhost.style.left = `${ev.clientX}px`;
+          dragGhost.style.top = `${ev.clientY}px`;
+          const rect = roomStage.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const xPct = ((ev.clientX - rect.left) / rect.width) * 100;
+            const yPct = ((ev.clientY - rect.top) / rect.height) * 100;
+            const targetEl = guideLayer.querySelector(`[data-target-for="${def.id}"]`);
+            if (targetEl) targetEl.classList.toggle('is-near', checkMagneticSnap(def, xPct, yPct));
+          }
+        }
+      };
+
+      const onUp = (ev) => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        dragGhost.style.display = 'none';
+        guideLayer.querySelectorAll('.is-near').forEach(el => el.classList.remove('is-near'));
+
+        if (mode === 'scroll') return;
+
+        const rect = roomStage.getBoundingClientRect();
+        if (mode === 'pending') {
+          // Simple tap places the cat cleanly and selects it for quick adjustment
+          const tx = state.mode === 'guided' ? def.defaultX : (50 + (Math.random() - 0.5) * 8);
+          const ty = state.mode === 'guided' ? def.defaultY : (58 + (Math.random() - 0.5) * 8);
+          SoundFX.playPeel();
+          addSticker(def.id, tx, ty);
+        } else if (
+          mode === 'drag' &&
+          rect.width > 0 && rect.height > 0 &&
+          ev.clientX >= rect.left && ev.clientX <= rect.right &&
+          ev.clientY >= rect.top && ev.clientY <= rect.bottom
+        ) {
+          const xPct = ((ev.clientX - rect.left) / rect.width) * 100;
+          const yPct = ((ev.clientY - rect.top) / rect.height) * 100;
+          addSticker(def.id, xPct, yPct);
+        }
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
+    function addSticker(stickerId, xPct, yPct) {
+      const def = getStickerDef(stickerId);
+      if (!def) return;
+      const uid = 'stk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      const snapped = checkMagneticSnap(def, xPct, yPct);
+      const item = {
+        uid,
+        stickerId,
+        xPct: snapped ? def.defaultX : Math.max(5, Math.min(95, safeNum(xPct, 50))),
+        yPct: snapped ? def.defaultY : Math.max(5, Math.min(95, safeNum(yPct, 50))),
+        scale: 1,
+        flipX: Boolean(def.flip),
+        skewX: safeNum(def.defaultSkewX, 0),
+        skewY: safeNum(def.defaultSkewY, 0),
+        rotate: safeNum(def.defaultRotate, 0),
+        zIndex: snapped ? def.zIndex : ++state.nextZ,
+        snapped
+      };
+      state.placed.push(item);
+      state.selectedUid = snapped ? null : uid;
+      if (snapped) {
+        SoundFX.playChime();
+        spawnSparkles(item.xPct, item.yPct, 10);
+      } else {
+        SoundFX.playPop();
+      }
+      saveState();
+      renderGuides();
+      renderTray();
+      renderPlacedStickers(uid);
+    }
+
+    function handlePlacedPointerDown(e, item, el) {
+      e.stopPropagation();
+      e.preventDefault();
+      selectSticker(item.uid);
+      SoundFX.playPeel();
+
+      el.classList.add('is-dragging');
+      el.classList.remove('animate-bounce-drop');
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+
+      const def = getStickerDef(item.stickerId);
+      const rect = roomStage.getBoundingClientRect();
+      const startPX = e.clientX;
+      const startPY = e.clientY;
+      const startX = safeNum(item.xPct, 50);
+      const startY = safeNum(item.yPct, 50);
+      let dragged = false;
+
+      const onMove = (ev) => {
+        const dx = ev.clientX - startPX;
+        const dy = ev.clientY - startPY;
+        if (Math.hypot(dx, dy) > 3) dragged = true;
+        if (rect.width > 0 && rect.height > 0) {
+          item.xPct = Math.max(4, Math.min(96, startX + (dx / rect.width) * 100));
+          item.yPct = Math.max(4, Math.min(96, startY + (dy / rect.height) * 100));
+          el.style.left = `${item.xPct}%`;
+          el.style.top = `${item.yPct}%`;
+          const targetEl = guideLayer.querySelector(`[data-target-for="${item.stickerId}"]`);
+          if (targetEl) targetEl.classList.toggle('is-near', checkMagneticSnap(def, item.xPct, item.yPct));
+        }
+      };
+
+      const onUp = (ev) => {
+        try { el.releasePointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
+        el.removeEventListener('pointermove', onMove);
+        el.removeEventListener('pointerup', onUp);
+        el.classList.remove('is-dragging');
+        guideLayer.querySelectorAll('.is-near').forEach(t => t.classList.remove('is-near'));
+
+        if (dragged) {
+          const snapped = checkMagneticSnap(def, item.xPct, item.yPct);
+          if (snapped && !item.snapped) {
+            item.xPct = def.defaultX;
+            item.yPct = def.defaultY;
+            item.zIndex = def.zIndex;
+            item.snapped = true;
+            state.selectedUid = null;
+            SoundFX.playChime();
+            spawnSparkles(item.xPct, item.yPct, 10);
+          } else {
+            SoundFX.playPop();
+          }
+          saveState();
+          renderGuides();
+          renderTray();
+          renderPlacedStickers(item.uid);
+        }
+      };
+
+      el.addEventListener('pointermove', onMove);
+      el.addEventListener('pointerup', onUp);
+    }
+
+    roomStage.addEventListener('pointerdown', (e) => {
+      if (e.target === roomStage || e.target === stickersLayer || e.target === roomBgImg) {
+        selectSticker(null);
+      }
+    });
+
+    /* =========================================================================
+     * 7. SELECTION TOOLBAR (TABS, ACTIONS, SLIDERS) & TOP BAR CONTROLS
+     * ========================================================================= */
+    selectionToolbar.addEventListener('click', async (e) => {
+      // Mobile bottom-sheet tab switcher ("Basic" / "Angle")
+      const tabBtn = e.target.closest('button[data-tab]');
+      if (tabBtn) {
+        const tab = tabBtn.dataset.tab;
+        selectionToolbar.dataset.activeTab = tab;
+        selectionToolbar.querySelectorAll('.toolbar-tab-btn').forEach(b => {
+          const isActive = b.dataset.tab === tab;
+          b.classList.toggle('bg-white', isActive);
+          b.classList.toggle('text-terracotta', isActive);
+          b.classList.toggle('shadow-sm', isActive);
+          b.classList.toggle('text-espressoLight', !isActive);
+        });
+        SoundFX.playClick();
+        return;
+      }
+
+      const presetBtn = e.target.closest('button[data-preset]');
+      if (presetBtn && state.selectedUid) {
+        const item = state.placed.find(p => p.uid === state.selectedUid);
+        if (!item) return;
+        const preset = presetBtn.dataset.preset;
+        if (preset === 'normal') {
+          item.skewX = 0; item.skewY = 0; item.rotate = 0;
+        } else if (preset === 'left-wall') {
+          item.flipX = false; item.skewX = 0; item.skewY = -12; item.rotate = 0;
+        } else if (preset === 'right-wall') {
+          item.flipX = true; item.skewX = 0; item.skewY = 12; item.rotate = 0;
+        } else if (preset === 'floor') {
+          item.skewX = -20; item.skewY = 10; item.rotate = 0;
+        }
+        SoundFX.playClick();
+        saveState();
+        renderPlacedStickers();
+        return;
+      }
+
+      const btn = e.target.closest('button[data-action]');
+      if (!btn || !state.selectedUid) return;
+      const idx = state.placed.findIndex(p => p.uid === state.selectedUid);
+      if (idx === -1) return;
+      const item = state.placed[idx];
+      const def = getStickerDef(item.stickerId);
+      const action = btn.dataset.action;
+
+      if (action === 'scale-up') {
+        item.scale = Math.min(2.2, +(safeNum(item.scale, 1) + 0.12).toFixed(2));
+        SoundFX.playClick();
+      } else if (action === 'scale-down') {
+        item.scale = Math.max(0.45, +(safeNum(item.scale, 1) - 0.12).toFixed(2));
+        SoundFX.playClick();
+      } else if (action === 'flip') {
+        item.flipX = !item.flipX;
+        SoundFX.playClick();
+      } else if (action === 'reset-angle') {
+        item.skewX = 0;
+        item.skewY = 0;
+        item.rotate = 0;
+        SoundFX.playClick();
+      } else if (action === 'copy-config' && def) {
+        const finalScale = Math.round((def.defaultScale || 13) * safeNum(item.scale, 1));
+        const snippet = `{ defaultX: ${Math.round(safeNum(item.xPct, def.defaultX))}, defaultY: ${Math.round(safeNum(item.yPct, def.defaultY))}, defaultScale: ${finalScale}, flip: ${Boolean(item.flipX)}, defaultSkewX: ${safeNum(item.skewX, 0)}, defaultSkewY: ${safeNum(item.skewY, 0)}, defaultRotate: ${safeNum(item.rotate, 0)} }`;
+        const ok = await copyTextSafely(snippet);
+        SoundFX.playPop();
+        showToast(ok ? `Copied ${def.name} config to clipboard!` : 'Could not copy config.');
+        return;
+      } else if (action === 'forward') {
+        item.zIndex = ++state.nextZ;
+        SoundFX.playClick();
+      } else if (action === 'backward') {
+        item.zIndex = Math.max(1, safeNum(item.zIndex, 2) - 2);
+        SoundFX.playClick();
+      } else if (action === 'duplicate') {
+        const copyUid = 'stk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        state.placed.push({
+          ...item,
+          uid: copyUid,
+          xPct: Math.min(92, safeNum(item.xPct, 50) + 4),
+          yPct: Math.min(92, safeNum(item.yPct, 50) + 4),
+          zIndex: ++state.nextZ,
+          snapped: false
+        });
+        state.selectedUid = copyUid;
+        SoundFX.playPop();
+      } else if (action === 'delete') {
+        state.placed.splice(idx, 1);
+        state.selectedUid = null;
+        SoundFX.playRemove();
+      } else if (action === 'done') {
+        selectSticker(null);
+        SoundFX.playClick();
+        return;
+      }
+      saveState();
+      renderGuides();
+      renderTray();
+      renderPlacedStickers();
+    });
+
+    // Touch-friendly mobile scale slider
+    if (scaleSlider) {
+      scaleSlider.addEventListener('input', (e) => {
+        const sel = state.placed.find(p => p.uid === state.selectedUid);
+        if (!sel) return;
+        const def = getStickerDef(sel.stickerId);
+        const pct = Math.max(45, Math.min(220, safeNum(e.target.value, 100)));
+        sel.scale = +(pct / 100).toFixed(2);
+        scaleBadge.textContent = `${pct}%`;
+        const el = stickersLayer.querySelector(`[data-uid="${sel.uid}"]`);
+        if (el && def) {
+          el.style.width = `${(def.defaultScale || 13) * sel.scale}%`;
+        }
+        saveState();
+      });
+    }
+
+    function bindPerspectiveSlider(slider, badge, prop) {
+      if (!slider || !badge) return;
+      slider.addEventListener('input', (e) => {
+        const sel = state.placed.find(p => p.uid === state.selectedUid);
+        if (!sel) return;
+        const val = safeNum(e.target.value, 0);
+        sel[prop] = val;
+        badge.textContent = `${val}°`;
+        const el = stickersLayer.querySelector(`[data-uid="${sel.uid}"]`);
+        if (el) el.style.transform = buildTransform(sel, true);
+        updatePresetHighlight(sel);
+        saveState();
+      });
+    }
+    bindPerspectiveSlider(skewYSlider, skewYBadge, 'skewY');
+    bindPerspectiveSlider(skewXSlider, skewXBadge, 'skewX');
+    bindPerspectiveSlider(rotateSlider, rotateBadge, 'rotate');
+
+    // Mode Toggle
+    const btnGuided = document.getElementById('mode-guided');
+    const btnFree = document.getElementById('mode-free');
+    function updateModeUI() {
+      const g = state.mode === 'guided';
+      btnGuided.className = `flex-1 md:flex-none min-h-[38px] md:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${g ? 'bg-white text-terracotta shadow-sm' : 'text-espressoLight hover:text-espresso'}`;
+      btnFree.className = `flex-1 md:flex-none min-h-[38px] md:min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${!g ? 'bg-white text-sageDark shadow-sm' : 'text-espressoLight hover:text-espresso'}`;
+    }
+    btnGuided.addEventListener('click', () => { state.mode = 'guided'; SoundFX.playClick(); updateModeUI(); saveState(); renderGuides(); renderTray(); updateProgressAndToolbar(); });
+    btnFree.addEventListener('click', () => { state.mode = 'free'; SoundFX.playClick(); updateModeUI(); saveState(); renderGuides(); renderTray(); updateProgressAndToolbar(); });
+
+    // Peek Guide Toggle
+    document.getElementById('btn-peek').addEventListener('click', () => {
+      peekOverlay.classList.toggle('hidden');
+      SoundFX.playClick();
+    });
+
+    // Sound Toggle
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      SoundFX.enabled = !SoundFX.enabled;
+      document.getElementById('sound-on-icon').classList.toggle('hidden', !SoundFX.enabled);
+      document.getElementById('sound-off-icon').classList.toggle('hidden', SoundFX.enabled);
+      if (SoundFX.enabled) SoundFX.playClick();
+    });
+
+    // Reset Modal
+    const resetModal = document.getElementById('reset-modal');
+    document.getElementById('btn-reset').addEventListener('click', () => { resetModal.classList.remove('hidden'); SoundFX.playClick(); });
+    document.getElementById('modal-cancel').addEventListener('click', () => { resetModal.classList.add('hidden'); SoundFX.playClick(); });
+    document.getElementById('modal-confirm').addEventListener('click', () => {
+      state.placed = [];
+      state.selectedUid = null;
+      state.celebrated = false;
+      saveState();
+      renderGuides();
+      renderTray();
+      renderPlacedStickers();
+      resetModal.classList.add('hidden');
+      SoundFX.playRemove();
+      showToast('Cat home cleared — ready to arrange again!');
+    });
+
+    /* =========================================================================
+     * 8. EXPORT HIGH-RES PNG SNAPSHOT (SAFE LOCAL / CORS + 1-CLICK UNLOCK)
+     * ========================================================================= */
+    const snapshotModal = document.getElementById('snapshot-modal');
+    const snapshotCanvasHolder = document.getElementById('snapshot-canvas-holder');
+    const unlockFilesInput = document.getElementById('unlock-files-input');
+    const btnUnlockDownload = document.getElementById('btn-unlock-download');
+    const exportDataUrlCache = {};
+
+    function getBaseNameLower(path) {
+      return String(path || '').split('/').pop().split('\\').pop().split('?')[0].toLowerCase();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((res, rej) => {
+        const reader = new FileReader();
+        reader.onload = () => res(reader.result);
+        reader.onerror = rej;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('snapshot-close').addEventListener('click', () => {
+      snapshotModal.classList.add('hidden');
+      SoundFX.playClick();
+    });
+    snapshotModal.addEventListener('click', (e) => {
+      if (e.target === snapshotModal) {
+        snapshotModal.classList.add('hidden');
+        SoundFX.playClick();
+      }
+    });
+
+    btnUnlockDownload.addEventListener('click', () => {
+      SoundFX.playClick();
+      unlockFilesInput.value = '';
+      unlockFilesInput.click();
+    });
+
+    unlockFilesInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const knownNames = new Set([
+        getBaseNameLower(ROOM_CONFIG.emptyRoom),
+        ...STICKERS.map(s => getBaseNameLower(s.src))
+      ]);
+
+      let matchedCount = 0;
+      for (const file of files) {
+        const key = getBaseNameLower(file.name);
+        if (!knownNames.has(key)) continue;
+        try {
+          exportDataUrlCache[key] = await readFileAsDataUrl(file);
+          matchedCount++;
+        } catch (err) {
+          console.warn('Could not read selected file:', file.name, err);
+        }
+      }
+
+      if (matchedCount === 0) {
+        showToast('No matching room or cat filenames were found in that selection.');
+        return;
+      }
+
+      snapshotModal.classList.add('hidden');
+      showToast(`Unlocked ${matchedCount} image${matchedCount === 1 ? '' : 's'} — downloading PNG...`);
+      await runPngExport();
+    });
+
+    function loadExportImage(src, existingImgEl = null) {
+      return new Promise((res, rej) => {
+        const cachedDataUrl = exportDataUrlCache[getBaseNameLower(src)];
+        if (cachedDataUrl) {
+          const i = new Image();
+          i.onload = () => res(i);
+          i.onerror = rej;
+          i.src = cachedDataUrl;
+          return;
+        }
+        if (existingImgEl && existingImgEl.complete && existingImgEl.naturalWidth > 0) {
+          res(existingImgEl);
+          return;
+        }
+        const i = new Image();
+        if (location.protocol !== 'file:' && /^https?:\/\//i.test(src)) {
+          try {
+            if (new URL(src, location.href).origin !== location.origin) {
+              i.crossOrigin = 'anonymous';
+            }
+          } catch (e) { /* ignore URL parse errors */ }
+        }
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = src;
+      });
+    }
+
+    function drawImageCover(ctx, img, w, h) {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return;
+      const imgRatio = iw / ih;
+      const targetRatio = w / h;
+      let sx = 0, sy = 0, sw = iw, sh = ih;
+      if (imgRatio > targetRatio) {
+        sw = ih * targetRatio;
+        sx = (iw - sw) / 2;
+      } else {
+        sh = iw / targetRatio;
+        sy = (ih - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    }
+
+    async function runPngExport() {
+      const W = 1600, H = 1200;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#FDF8F3';
+      ctx.fillRect(0, 0, W, H);
+
+      let drawnCount = 0;
+
+      // 1. Draw Cat Home Background with object-cover framing
+      try {
+        const bg = await loadExportImage(ROOM_CONFIG.emptyRoom, roomBgImg);
+        drawImageCover(ctx, bg, W, H);
+        drawnCount++;
+      } catch (e) { /* ignore if background missing */ }
+
+      // 2. Draw Placed Cat Stickers sorted by zIndex with exact perspective transforms
+      const sorted = [...state.placed].sort((a, b) => safeNum(a.zIndex, 1) - safeNum(b.zIndex, 1));
+      for (const item of sorted) {
+        const def = getStickerDef(item.stickerId);
+        if (!def) continue;
+        try {
+          const placedImgEl = stickersLayer.querySelector(`[data-uid="${item.uid}"] img`);
+          const trayImgEl = stickerTray.querySelector(`[data-sticker-id="${def.id}"] img`);
+          const img = await loadExportImage(def.src, placedImgEl || trayImgEl);
+          const iw = img.naturalWidth || img.width;
+          const ih = img.naturalHeight || img.height;
+          if (!iw || !ih) continue;
+
+          const xPct = safeNum(item.xPct, def.defaultX);
+          const yPct = safeNum(item.yPct, def.defaultY);
+          const scale = safeNum(item.scale, 1);
+          const sxRad = (safeNum(item.skewX, 0) * Math.PI) / 180;
+          const syRad = (safeNum(item.skewY, 0) * Math.PI) / 180;
+          const rotRad = (safeNum(item.rotate, 0) * Math.PI) / 180;
+          const size = W * (((def.defaultScale || 13) * scale) / 100);
+
+          ctx.save();
+          ctx.translate(W * (xPct / 100), H * (yPct / 100));
+          const tanY = Number.isFinite(Math.tan(syRad)) ? Math.tan(syRad) : 0;
+          const tanX = Number.isFinite(Math.tan(sxRad)) ? Math.tan(sxRad) : 0;
+          if (tanX !== 0 || tanY !== 0) {
+            ctx.transform(1, tanY, tanX, 1, 0, 0);
+          }
+          if (rotRad !== 0) ctx.rotate(rotRad);
+          if (item.flipX) ctx.scale(-1, 1);
+
+          // Subtle soft shadow matching die-cut look on stage
+          ctx.shadowColor = 'rgba(66, 57, 52, 0.16)';
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 6;
+
+          const aspect = iw / ih;
+          let dw = size, dh = size;
+          if (aspect > 1) dh = size / aspect;
+          else dw = size * aspect;
+          ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+          drawnCount++;
+        } catch (e) { /* skip broken */ }
+      }
+
+      if (drawnCount === 0) {
+        showToast('No room or cat images are loaded yet — check your image paths.');
+        return;
+      }
+
+      // 3. Export PNG or open 1-Click Unlock modal on file:// SecurityError
+      try {
+        const dataUrl = c.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.download = 'my-cozy-cat-home.png';
+        a.href = dataUrl;
+        a.click();
+        SoundFX.playPop();
+        showToast('Saved as my-cozy-cat-home.png!');
+      } catch (err) {
+        c.className = 'w-full h-auto rounded-2xl border border-sand shadow-sm block';
+        snapshotCanvasHolder.innerHTML = '';
+        snapshotCanvasHolder.appendChild(c);
+        snapshotModal.classList.remove('hidden');
+        SoundFX.playPop();
+      }
+    }
+
+    document.getElementById('btn-download').addEventListener('click', async () => {
+      SoundFX.playClick();
+      await runPngExport();
+    });
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateModeUI();
+      renderBackground();
+      renderGuides();
+      renderTray();
+      renderPlacedStickers();
+    });
+  </script>
+</body>
+</html>
