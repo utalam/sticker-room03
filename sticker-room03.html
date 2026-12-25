@@ -357,7 +357,7 @@
       <div class="w-full flex items-center justify-between gap-2 mb-2 px-1 z-20">
         <span id="progress-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cream border border-sand text-xs font-semibold text-espressoLight shadow-sm">
           <span class="w-2 h-2 rounded-full bg-terracotta"></span>
-          <span id="progress-text">Guided Therapy: 0 / 6 placed</span>
+          <span id="progress-text">Guided Therapy: 0 / 10 placed</span>
         </span>
         <span class="text-[11px] text-espressoLight/90 hidden sm:inline">Drag a cat onto the glowing outlines</span>
       </div>
@@ -375,7 +375,8 @@
           </svg>
           <p class="font-display font-bold text-sm text-espresso mb-1">Room Background Not Found</p>
           <p class="text-xs max-w-sm">Place <code id="bg-fallback-name" class="font-semibold text-terracottaDark bg-peachSoft/60 px-1.5 py-0.5 rounded"></code> in the same folder or update <code class="font-semibold">ROOM_CONFIG.emptyRoom</code> in the HTML.</p>
-        </div>
+        <span id="sticker-count-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-oatmeal text-espressoLight border border-sand">10</span>
+      </div>
 
         <!-- Guided Therapy Target Silhouettes Layer -->
         <div id="guide-layer" class="absolute inset-0 pointer-events-none"></div>
@@ -635,12 +636,16 @@
     };
 
     const STICKERS = [
-      { id: 'maine-coon',        name: 'Maine Coon',        src: 'maine-coon.png',        defaultX: 48, defaultY: 66, defaultScale: 17, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 6 },
-      { id: 'ragdoll',           name: 'Ragdoll',           src: 'ragdoll.png',           defaultX: 43, defaultY: 63, defaultScale: 14, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: -8, zIndex: 7 },
-      { id: 'persian',           name: 'Persian',           src: 'persian.png',           defaultX: 39, defaultY: 46, defaultScale: 12, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 4 },
-      { id: 'british-shorthair', name: 'British Shorthair', src: 'british-shorthair.png', defaultX: 59, defaultY: 63, defaultScale: 13, flip: true,  defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 6 },
-      { id: 'bengal',            name: 'Bengal',            src: 'bengal.png',            defaultX: 59, defaultY: 48, defaultScale: 13, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 5 },
-      { id: 'scottish-fold',     name: 'Scottish Fold',     src: 'scottish-fold.png',     defaultX: 49, defaultY: 77, defaultScale: 12, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 8 }
+      { id: 'maine-coon',         name: 'Maine Coon',         src: 'maine-coon.png',         defaultX: 48, defaultY: 66, defaultScale: 17, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 6 },
+      { id: 'ragdoll',            name: 'Ragdoll',            src: 'ragdoll.png',            defaultX: 43, defaultY: 63, defaultScale: 14, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: -8, zIndex: 7 },
+      { id: 'persian',            name: 'Persian',            src: 'persian.png',            defaultX: 39, defaultY: 46, defaultScale: 12, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 4 },
+      { id: 'british-shorthair',  name: 'British Shorthair',  src: 'british-shorthair.png',  defaultX: 59, defaultY: 63, defaultScale: 13, flip: true,  defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 6 },
+      { id: 'bengal',             name: 'Bengal',             src: 'bengal.png',             defaultX: 59, defaultY: 48, defaultScale: 13, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 5 },
+      { id: 'scottish-fold',      name: 'Scottish Fold',      src: 'scottish-fold.png',      defaultX: 49, defaultY: 77, defaultScale: 12, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 8 },
+      { id: 'birman',             name: 'Birman',             src: 'birman.png',             defaultX: 34, defaultY: 54, defaultScale: 13, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 5 },
+      { id: 'burmese',            name: 'Burmese',            src: 'burmese.png',            defaultX: 66, defaultY: 56, defaultScale: 12, flip: true,  defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 5 },
+      { id: 'exotic',             name: 'Exotic',             src: 'exotic.png',             defaultX: 52, defaultY: 55, defaultScale: 13, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 5 },
+      { id: 'american-shorthair', name: 'American Shorthair', src: 'american-shorthair.png', defaultX: 63, defaultY: 72, defaultScale: 13, flip: false, defaultSkewX: 0, defaultSkewY: 0, defaultRotate: 0,  zIndex: 7 }
     ];
 
     /* =========================================================================
