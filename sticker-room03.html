@@ -549,6 +549,35 @@
     </div>
   </div>
 
+  <!-- Postcard Preview & Save Modal -->
+  <div id="postcard-modal" class="hidden fixed inset-0 z-50 bg-espresso/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card bg-cream rounded-3xl max-w-md w-full p-5 text-center shadow-2xl border-sand flex flex-col gap-3 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-base sm:text-lg text-espresso">Your Cozy Postcard</h3>
+        <button id="btn-postcard-close" type="button" class="w-8 h-8 rounded-full bg-oatmeal hover:bg-sand text-espresso flex items-center justify-center cursor-pointer transition" aria-label="Close">✕</button>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border border-sand bg-white shadow-inner flex items-center justify-center">
+        <img id="postcard-preview-img" src="" alt="Generated Cozy Cat Home Postcard" class="w-full h-auto max-h-[52dvh] object-contain block" />
+      </div>
+
+      <p class="text-[11px] sm:text-xs text-espressoLight">
+        On iPhone, tap <strong>Save to Photos / Share</strong> or <strong>long-press</strong> the image above.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button id="btn-postcard-share" type="button"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-sage hover:bg-sageDark text-white text-sm font-semibold transition cursor-pointer shadow-sm">
+          Save to Photos / Share
+        </button>
+        <button id="btn-postcard-download" type="button"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-oatmeal hover:bg-sand text-espresso text-sm font-semibold transition cursor-pointer border border-sand">
+          Download File
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
     <div class="bg-espresso/95 text-cream px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2">
@@ -2064,15 +2093,77 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(`My Cozy Cat Home  •  ${wMeta.label}  •  ${dateStr}`, CW / 2, pad + RH + (CH - (pad + RH)) / 2);
 
-        const a = document.createElement('a');
-        a.download = `cozy-cat-home-postcard-${state.weather}.png`;
-        a.href = c.toDataURL('image/png');
-        a.click();
+        const filename = `cozy-cat-home-postcard-${state.weather}.png`;
+        const dataUrl = c.toDataURL('image/png');
+        const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+        let file = null;
+        try {
+          if (blob) file = new File([blob], filename, { type: 'image/png' });
+        } catch { /* fallback to long-press / download */ }
+
+        openPostcardModal(dataUrl, file, filename, wMeta.label);
         SoundFX.playPop();
-        showToast(`${wMeta.label} postcard saved! On mobile, check your Files / Downloads folder.`);
       } catch {
         showToast('Could not export postcard (open via local server or GitHub Pages).');
       }
+    });
+
+    // Postcard Preview Modal Logic (iOS Photos & Share Sheet Friendly)
+    const postcardModal = document.getElementById('postcard-modal');
+    const postcardPreviewImg = document.getElementById('postcard-preview-img');
+    const btnPostcardShare = document.getElementById('btn-postcard-share');
+    const btnPostcardDownload = document.getElementById('btn-postcard-download');
+    let currentPostcard = { dataUrl: '', file: null, filename: 'cozy-cat-home-postcard.png', label: '' };
+
+    function openPostcardModal(dataUrl, file, filename, label) {
+      currentPostcard = { dataUrl, file, filename, label };
+      postcardPreviewImg.src = dataUrl;
+
+      let canShareFile = false;
+      try {
+        canShareFile = Boolean(
+          file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })
+        );
+      } catch {
+        canShareFile = false;
+      }
+      btnPostcardShare.classList.toggle('hidden', !canShareFile);
+      postcardModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-postcard-close').addEventListener('click', () => {
+      postcardModal.classList.add('hidden');
+      SoundFX.playClick();
+    });
+
+    postcardModal.addEventListener('click', (e) => {
+      if (e.target === postcardModal) postcardModal.classList.add('hidden');
+    });
+
+    // Triggers native iOS Share Sheet ("Save Image" -> Photos, "Save to Files", AirDrop, etc.)
+    btnPostcardShare.addEventListener('click', async () => {
+      if (!currentPostcard.file) return;
+      try {
+        await navigator.share({
+          files: [currentPostcard.file],
+          title: 'My Cozy Cat Home Postcard'
+        });
+        showToast('Postcard shared!');
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Long-press the postcard image to save to Photos.');
+        }
+      }
+    });
+
+    // Classic file download (ideal for desktop & Android)
+    btnPostcardDownload.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = currentPostcard.filename;
+      a.href = currentPostcard.dataUrl;
+      a.click();
+      SoundFX.playPop();
+      showToast(`${currentPostcard.label} postcard downloaded!`);
     });
 
     // Init
@@ -2088,6 +2179,5 @@
       animateWeather();
     });
   </script>
-  <script data-goatcounter="https://cozyprojects.goatcounter.com/count"async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
